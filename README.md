@@ -51,14 +51,14 @@ mycache> :inspect user:42
 | Method | Command |
 |---|---|
 | Homebrew (macOS, Linux) | `brew install sirforce/tap/amr-cli` |
-| winget (Windows) | `winget install sirforce.amr-cli` |
-| .NET tool (needs the .NET 10 runtime) | `dotnet tool install --global amr-cli` |
+| winget (Windows) | `winget install sirforce.amr-cli` (coming soon) |
+| .NET tool (needs the .NET 10 runtime) | `dotnet tool install --global amr-cli` (coming soon) |
 | Standalone binary | Download `amr-<version>-<platform>` from [Releases](https://github.com/sirforce/amr-cli/releases) and put `amr` on your `PATH`. |
 | From source | `git clone https://github.com/sirforce/amr-cli && cd amr-cli && dotnet run --project src/Amr -- --help` |
 
-Release binaries are self-contained single files for Windows, macOS and Linux on x64 and arm64. Until signed and
-notarized builds are available (see the [roadmap](ROADMAP.md)), macOS may need
-`xattr -d com.apple.quarantine ./amr` the first time.
+Release binaries are self-contained single files for Windows, macOS and Linux on x64 and arm64. The macOS
+binaries are signed with a Developer ID and notarized by Apple. Windows binaries aren't code-signed yet, so
+SmartScreen may ask before the first run. Checksums are in `SHA256SUMS.txt` on each release.
 
 ## Quick start
 

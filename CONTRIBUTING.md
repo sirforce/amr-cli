@@ -46,8 +46,7 @@ dotnet run --project src/Amr -- -H localhost -p 6399 __catalog src/Amr/Commands/
 - Add or update tests with every behavior change.
 - Never log, print or persist secrets (keys, tokens, connection strings).
 - Keep stdout for results only. Status, prompts and errors go to stderr.
-- Releases are cut by pushing a `vX.Y.Z` tag. Update `CHANGELOG.md` first. The release workflow builds
-  binaries, publishes the NuGet tool (`NUGET_API_KEY`), updates the Homebrew tap `sirforce/homebrew-tap`
-  (`HOMEBREW_TAP_TOKEN`) and submits to winget (`WINGET_TOKEN`); each step is skipped if its secret is unset.
+- Releases are cut by pushing a `vX.Y.Z` tag and then running `eng/finish-release.sh` on the signing Mac.
+  See [RELEASING.md](RELEASING.md).
 - Run the interactive shell in a real terminal when changing `src/Amr/Repl`: the line editor cannot be
   exercised by automated tests.

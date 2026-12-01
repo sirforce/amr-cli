@@ -21,8 +21,9 @@ internal static class ShellCompletion
         """;
 
     private const string Zsh = """
+        #compdef amr
         # amr zsh completion. Add to ~/.zshrc:  eval "$(amr completion zsh)"
-        (( $+functions[compdef] )) || { autoload -Uz compinit && compinit }
+        # Or save it as _amr in a directory on $fpath (Homebrew does this) and zsh loads it on demand.
         _amr_complete() {
           local -a completions
           completions=("${(@f)$(amr "[suggest:${#BUFFER[1,CURSOR]}]" "$BUFFER" 2>/dev/null)}")
@@ -33,7 +34,12 @@ internal static class ShellCompletion
             _files
           fi
         }
-        compdef _amr_complete amr
+        if [[ "${funcstack[1]}" == _amr ]]; then
+          _amr_complete "$@"
+        else
+          (( $+functions[compdef] )) || { autoload -Uz compinit && compinit }
+          compdef _amr_complete amr
+        fi
         """;
 
     private const string PowerShell = """

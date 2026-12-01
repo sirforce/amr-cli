@@ -1,7 +1,8 @@
 name: Release
 
 # Push a tag like v1.0.0 to build binaries for every platform, publish the NuGet tool
-# package (when the NUGET_API_KEY secret is set) and create a GitHub release.
+# package (when the NUGET_API_KEY secret is set) and create a draft GitHub release.
+# Then run eng/finish-release.sh on a Mac to sign, notarize and publish (see RELEASING.md).
 on:
   push:
     tags: ["v*"]
@@ -68,7 +69,7 @@ jobs:
         run: dotnet nuget push dist/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
   release:
-    name: GitHub release
+    name: Draft GitHub release
     needs: [binaries, nuget]
     runs-on: ubuntu-latest
     steps:
@@ -78,67 +79,10 @@ jobs:
           merge-multiple: true
       - name: Checksums
         run: cd dist && sha256sum * > SHA256SUMS.txt
-      - uses: actions/checkout@v4
-        with:
-          path: src
-      - name: Render Homebrew formula and winget manifests
-        run: python3 src/eng/render-packaging.py --version "${GITHUB_REF_NAME#v}" --sums dist/SHA256SUMS.txt --out packages
-      - uses: actions/upload-artifact@v4
-        with:
-          name: packages
-          path: packages
-      - name: Create release
+      # The release stays a draft until eng/finish-release.sh replaces the macOS binaries with
+      # signed and notarized ones (signing needs the maintainer's Developer ID certificate),
+      # publishes it and updates the Homebrew tap.
+      - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "amr $GITHUB_REF_NAME" --generate-notes
-
-  homebrew:
-    name: Update Homebrew tap
-    needs: release
-    runs-on: ubuntu-latest
-    # Requires a fine-grained token with contents:write on sirforce/homebrew-tap.
-    env:
-      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-    steps:
-      - uses: actions/download-artifact@v4
-        if: env.HOMEBREW_TAP_TOKEN != ''
-        with:
-          name: packages
-          path: packages
-      - uses: actions/checkout@v4
-        if: env.HOMEBREW_TAP_TOKEN != ''
-        with:
-          repository: sirforce/homebrew-tap
-          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
-          path: tap
-      - name: Commit formula
-        if: env.HOMEBREW_TAP_TOKEN != ''
-        run: |
-          mkdir -p tap/Formula
-          cp packages/homebrew/amr-cli.rb tap/Formula/amr-cli.rb
-          cd tap
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Formula/amr-cli.rb
-          git commit -m "amr-cli ${GITHUB_REF_NAME#v}"
-          git push
-
-  winget:
-    name: Submit to winget
-    needs: release
-    runs-on: windows-latest
-    # Requires a classic token with public_repo scope (wingetcreate opens a PR on microsoft/winget-pkgs).
-    env:
-      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
-    steps:
-      - uses: actions/download-artifact@v4
-        if: env.WINGET_TOKEN != ''
-        with:
-          name: packages
-          path: packages
-      - name: Submit manifests
-        if: env.WINGET_TOKEN != ''
-        shell: pwsh
-        run: |
-          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
-          .\wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "New version: sirforce.amr-cli $($env:GITHUB_REF_NAME.TrimStart('v'))" packages/winget
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "amr $GITHUB_REF_NAME" --generate-notes --draft
