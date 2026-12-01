@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    name: Build & test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+
+  integration:
+    name: Integration tests (Redis 8 standalone + cluster)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Start Redis
+        run: eng/start-test-redis.sh
+      - name: Test with coverage
+        run: dotnet test -c Release -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml
+        env:
+          AMR_TEST_REDIS: localhost:6399
+          AMR_TEST_REDIS_CLUSTER: localhost:7101
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: "**/TestResults/coverage.cobertura.xml"
+      - name: Smoke test the CLI
+        run: |
+          amr() { dotnet run --project src/Amr -c Release --no-build -- "$@"; }
+          amr -H localhost:6399 SET ci:greeting "hello world"
+          test "$(amr -H localhost:6399 GET ci:greeting)" = "hello world"
+          printf 'INCR ci:n\nINCR ci:n\n' | amr -H localhost:6399 -o json
+          amr -H localhost:7101 --all-shards -o raw DBSIZE

@@ -1,0 +1,144 @@
+name: Release
+
+# Push a tag like v1.0.0 to build binaries for every platform, publish the NuGet tool
+# package (when the NUGET_API_KEY secret is set) and create a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  binaries:
+    name: Binary (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { rid: win-x64, os: windows-latest }
+          - { rid: win-arm64, os: windows-latest }
+          - { rid: linux-x64, os: ubuntu-latest }
+          - { rid: linux-arm64, os: ubuntu-latest }
+          - { rid: osx-x64, os: macos-latest }
+          - { rid: osx-arm64, os: macos-latest }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Publish
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          dotnet publish src/Amr -c Release -r ${{ matrix.rid }} -p:Version="$version" -o out
+          mkdir dist
+          if [[ "${{ matrix.rid }}" == win-* ]]; then
+            7z a "dist/amr-$version-${{ matrix.rid }}.zip" ./out/amr.exe README.md LICENSE
+          else
+            tar -czf "dist/amr-$version-${{ matrix.rid }}.tar.gz" -C out amr -C .. README.md LICENSE
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binary-${{ matrix.rid }}
+          path: dist/*
+
+  nuget:
+    name: NuGet tool package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet test -c Release
+      - run: dotnet pack src/Amr -c Release -p:Version="${GITHUB_REF_NAME#v}" -o dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget
+          path: dist/*.nupkg
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        if: env.NUGET_API_KEY != ''
+        run: dotnet nuget push dist/*.nupkg --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  release:
+    name: GitHub release
+    needs: [binaries, nuget]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS.txt
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - name: Render Homebrew formula and winget manifests
+        run: python3 src/eng/render-packaging.py --version "${GITHUB_REF_NAME#v}" --sums dist/SHA256SUMS.txt --out packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: packages
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "amr $GITHUB_REF_NAME" --generate-notes
+
+  homebrew:
+    name: Update Homebrew tap
+    needs: release
+    runs-on: ubuntu-latest
+    # Requires a fine-grained token with contents:write on sirforce/homebrew-tap.
+    env:
+      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        with:
+          name: packages
+          path: packages
+      - uses: actions/checkout@v4
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        with:
+          repository: sirforce/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          path: tap
+      - name: Commit formula
+        if: env.HOMEBREW_TAP_TOKEN != ''
+        run: |
+          mkdir -p tap/Formula
+          cp packages/homebrew/amr-cli.rb tap/Formula/amr-cli.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/amr-cli.rb
+          git commit -m "amr-cli ${GITHUB_REF_NAME#v}"
+          git push
+
+  winget:
+    name: Submit to winget
+    needs: release
+    runs-on: windows-latest
+    # Requires a classic token with public_repo scope (wingetcreate opens a PR on microsoft/winget-pkgs).
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        if: env.WINGET_TOKEN != ''
+        with:
+          name: packages
+          path: packages
+      - name: Submit manifests
+        if: env.WINGET_TOKEN != ''
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          .\wingetcreate.exe submit --token $env:WINGET_TOKEN --prtitle "New version: sirforce.amr-cli $($env:GITHUB_REF_NAME.TrimStart('v'))" packages/winget

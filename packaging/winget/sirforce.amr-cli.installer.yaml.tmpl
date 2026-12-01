@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: sirforce.amr-cli
+PackageVersion: {{VERSION}}
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: amr.exe
+    PortableCommandAlias: amr
+Commands:
+  - amr
+ReleaseDate: {{DATE}}
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/sirforce/amr-cli/releases/download/v{{VERSION}}/amr-{{VERSION}}-win-x64.zip
+    InstallerSha256: {{SHA_win-x64}}
+  - Architecture: arm64
+    InstallerUrl: https://github.com/sirforce/amr-cli/releases/download/v{{VERSION}}/amr-{{VERSION}}-win-arm64.zip
+    InstallerSha256: {{SHA_win-arm64}}
+ManifestType: installer
+ManifestVersion: 1.9.0

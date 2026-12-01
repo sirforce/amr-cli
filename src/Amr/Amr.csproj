@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>amr</AssemblyName>
+    <RootNamespace>Amr</RootNamespace>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>amr</ToolCommandName>
+    <PackageId>amr-cli</PackageId>
+    <Title>amr - Azure Managed Redis CLI</Title>
+    <Description>A modern, interactive command-line client for Azure Managed Redis (and any Redis) with Entra ID, access key and connection string authentication, autocomplete, history and scripting support.</Description>
+    <PackageTags>redis;azure;azure-managed-redis;cli;entra-id;repl</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- Standalone binaries: dotnet publish -r <rid> -c Release (self-contained, single file). -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>embedded</DebugType>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <InternalsVisibleTo Include="Amr.Tests" />
+    <EmbeddedResource Include="Commands/commands.json" LogicalName="Amr.commands.json" Condition="Exists('Commands/commands.json')" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Spectre.Console" />
+    <PackageReference Include="PrettyPrompt" />
+    <PackageReference Include="Azure.Identity" />
+    <PackageReference Include="Microsoft.Identity.Client.Extensions.Msal" />
+    <PackageReference Include="Azure.ResourceManager" />
+    <PackageReference Include="Azure.ResourceManager.RedisEnterprise" />
+    <PackageReference Include="Azure.ResourceManager.Redis" />
+    <PackageReference Include="Microsoft.Azure.StackExchangeRedis" />
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+</Project>
