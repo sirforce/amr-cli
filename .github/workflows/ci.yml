@@ -45,7 +45,7 @@ jobs:
         env:
           AMR_TEST_REDIS: localhost:6399
           AMR_TEST_REDIS_CLUSTER: localhost:7101
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage
