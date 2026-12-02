@@ -7,7 +7,7 @@
     <PackageVersion Include="Spectre.Console" Version="0.57.2" />
     <PackageVersion Include="PrettyPrompt" Version="6.0.5" />
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
-    <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.90.0" />
+    <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.92.0" />
     <PackageVersion Include="Azure.ResourceManager" Version="1.14.0" />
     <PackageVersion Include="Azure.ResourceManager.RedisEnterprise" Version="1.4.0" />
     <PackageVersion Include="Azure.ResourceManager.Redis" Version="1.5.1" />
