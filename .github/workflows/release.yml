@@ -28,7 +28,7 @@ jobs:
           - { rid: osx-x64, os: macos-latest }
           - { rid: osx-arm64, os: macos-latest }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
@@ -52,7 +52,7 @@ jobs:
     name: NuGet tool package
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
