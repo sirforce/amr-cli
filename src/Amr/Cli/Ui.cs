@@ -19,12 +19,14 @@ public sealed class Ui
             Out = new AnsiConsoleOutput(Console.Error),
             Ansi = colorAllowed && !Console.IsErrorRedirected ? AnsiSupport.Detect : AnsiSupport.No,
             ColorSystem = colorAllowed && !Console.IsErrorRedirected ? ColorSystemSupport.Detect : ColorSystemSupport.NoColors,
+            Enrichment = NoCiEnrichment(),
         });
         Out = AnsiConsole.Create(new AnsiConsoleSettings
         {
             Out = new AnsiConsoleOutput(Console.Out),
             Ansi = StdoutColor ? AnsiSupport.Detect : AnsiSupport.No,
             ColorSystem = StdoutColor ? ColorSystemSupport.Detect : ColorSystemSupport.NoColors,
+            Enrichment = NoCiEnrichment(),
         });
 
         // Don't hard-wrap messages at 80 columns when output goes to a file or another program.
@@ -38,6 +40,10 @@ public sealed class Ui
             Out.Profile.Width = 4096;
         }
     }
+
+    // Spectre's CI enrichers (GitHub Actions, Azure Pipelines, ...) force ANSI on, which would ignore
+    // --no-color, NO_COLOR and redirection. amr decides that itself.
+    private static ProfileEnrichment NoCiEnrichment() => new() { UseDefaultEnrichers = false };
 
     /// <summary>Console for diagnostics and prompts (stderr).</summary>
     public IAnsiConsole Err { get; }

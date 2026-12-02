@@ -5,8 +5,10 @@ discuss larger changes first.
 
 ## Before the first public release
 
-- [ ] **Signed and notarized release binaries**
-  - macOS: Developer ID signing, notarization with `notarytool`, and stapling for the `osx-*` builds.
+- [x] **macOS binaries signed with a Developer ID and notarized** (`eng/sign-macos.sh`, see
+  [RELEASING.md](RELEASING.md)). Command-line binaries can't be stapled; Gatekeeper checks online.
+- [ ] **More release signing**
+  - Move macOS signing into CI (certificate and notary key as secrets) instead of the maintainer's Mac.
   - Windows: Authenticode signing for the `win-*` builds.
   - Build provenance attestations (`actions/attest-build-provenance`) for every artifact.
 - [ ] **Release pipeline hardening**

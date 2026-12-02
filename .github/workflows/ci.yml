@@ -22,8 +22,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
+<<<<<<< HEAD
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v6
+=======
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+>>>>>>> origin/main
         with:
           global-json-file: global.json
       - run: dotnet restore
@@ -34,8 +39,13 @@ jobs:
     name: Integration tests (Redis 8 standalone + cluster)
     runs-on: ubuntu-latest
     steps:
+<<<<<<< HEAD
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v6
+=======
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+>>>>>>> origin/main
         with:
           global-json-file: global.json
       - name: Start Redis
@@ -45,7 +55,7 @@ jobs:
         env:
           AMR_TEST_REDIS: localhost:6399
           AMR_TEST_REDIS_CLUSTER: localhost:7101
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage
