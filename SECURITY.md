@@ -55,5 +55,5 @@ Security fixes go into the latest release.
   CLI in Conditional Access or sign-in logs. Use `--client-id` with your own app registration if that matters to
   you.
 - `-o json` can't represent binary values that aren't valid UTF-8 exactly; use `--raw` for those.
-- Release binaries aren't code-signed or notarized yet (see [ROADMAP.md](ROADMAP.md)). Verify downloads against
-  `SHA256SUMS.txt`.
+- macOS release binaries are signed with a Developer ID and notarized. Windows and Linux binaries aren't
+  signed yet (see [ROADMAP.md](ROADMAP.md)). Verify downloads against `SHA256SUMS.txt`.

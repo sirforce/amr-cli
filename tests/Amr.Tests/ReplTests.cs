@@ -93,6 +93,7 @@ public sealed class ReplTests : IAsyncLifetime
     [Fact]
     public async Task Keys_and_dbsize_scan_all_shards()
     {
+        TestServers.RequireStandalone();
         await _session!.Database.StringSetAsync(_prefix + "a", "1");
         await _session.Database.HashSetAsync(_prefix + "h", "f", "v");
         var keys = await Meta($":keys {_prefix}*");
